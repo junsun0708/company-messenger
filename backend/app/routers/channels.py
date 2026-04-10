@@ -4,7 +4,7 @@ from sqlalchemy import func
 
 from ..database import get_db
 from ..models import User, Channel, channel_members
-from ..schemas import ChannelCreate, ChannelOut, ChannelDetail, UserOut
+from ..schemas import ChannelCreate, ChannelOut, ChannelDetail, ChannelInvite, UserOut
 from ..auth import get_current_user
 
 router = APIRouter()
@@ -15,6 +15,14 @@ def list_channels(db: Session = Depends(get_db), current_user: User = Depends(ge
     channels = db.query(Channel).all()
     result = []
     for ch in channels:
+        # 비밀방은 멤버만 볼 수 있음
+        if ch.is_private:
+            is_member = db.query(channel_members).filter(
+                channel_members.c.user_id == current_user.id,
+                channel_members.c.channel_id == ch.id,
+            ).first()
+            if not is_member:
+                continue
         count = db.query(func.count(channel_members.c.user_id)).filter(
             channel_members.c.channel_id == ch.id
         ).scalar()
@@ -22,6 +30,7 @@ def list_channels(db: Session = Depends(get_db), current_user: User = Depends(ge
             id=ch.id,
             name=ch.name,
             description=ch.description,
+            is_private=ch.is_private,
             created_by=ch.created_by,
             member_count=count or 0,
         ))
@@ -40,6 +49,7 @@ def create_channel(
     channel = Channel(
         name=req.name,
         description=req.description,
+        is_private=req.is_private,
         created_by=current_user.id,
     )
     db.add(channel)
@@ -54,6 +64,7 @@ def create_channel(
         id=channel.id,
         name=channel.name,
         description=channel.description,
+        is_private=channel.is_private,
         created_by=channel.created_by,
     )
 
@@ -67,6 +78,10 @@ def join_channel(
     channel = db.query(Channel).filter(Channel.id == channel_id).first()
     if not channel:
         raise HTTPException(status_code=404, detail="Channel not found")
+
+    # 비밀방은 직접 참여 불가 (초대만 가능)
+    if channel.is_private:
+        raise HTTPException(status_code=403, detail="Private channel — invite only")
 
     existing = db.query(channel_members).filter(
         channel_members.c.user_id == current_user.id,
@@ -105,3 +120,37 @@ def get_channel_members(
     if not channel:
         raise HTTPException(status_code=404, detail="Channel not found")
     return channel.members
+
+
+@router.post("/api/channels/{channel_id}/invite")
+def invite_to_channel(
+    channel_id: int,
+    req: ChannelInvite,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    channel = db.query(Channel).filter(Channel.id == channel_id).first()
+    if not channel:
+        raise HTTPException(status_code=404, detail="Channel not found")
+
+    # 초대하는 사람이 멤버인지 확인
+    is_member = db.query(channel_members).filter(
+        channel_members.c.user_id == current_user.id,
+        channel_members.c.channel_id == channel_id,
+    ).first()
+    if not is_member:
+        raise HTTPException(status_code=403, detail="Only members can invite")
+
+    added = []
+    for uid in req.user_ids:
+        existing = db.query(channel_members).filter(
+            channel_members.c.user_id == uid,
+            channel_members.c.channel_id == channel_id,
+        ).first()
+        if not existing:
+            user = db.query(User).filter(User.id == uid).first()
+            if user:
+                db.execute(channel_members.insert().values(user_id=uid, channel_id=channel_id))
+                added.append(uid)
+    db.commit()
+    return {"ok": True, "added": added}

@@ -54,12 +54,14 @@ class UpdateProfileRequest(BaseModel):
 class ChannelCreate(BaseModel):
     name: str
     description: Optional[str] = None
+    is_private: bool = False
 
 
 class ChannelOut(BaseModel):
     id: int
     name: str
     description: Optional[str] = None
+    is_private: bool = False
     created_by: int
     member_count: int = 0
 
@@ -71,10 +73,15 @@ class ChannelDetail(BaseModel):
     id: int
     name: str
     description: Optional[str] = None
+    is_private: bool = False
     created_by: int
 
     class Config:
         from_attributes = True
+
+
+class ChannelInvite(BaseModel):
+    user_ids: list[int]
 
 
 # Message

@@ -44,10 +44,11 @@ export const authAPI = {
 
 export const channelAPI = {
   list: () => api('/channels'),
-  create: (name, description) =>
-    api('/channels', { method: 'POST', body: { name, description } }),
+  create: (name, description, is_private = false) =>
+    api('/channels', { method: 'POST', body: { name, description, is_private } }),
   join: (id) => api(`/channels/${id}/join`, { method: 'POST' }),
   leave: (id) => api(`/channels/${id}/leave`, { method: 'POST' }),
+  invite: (id, user_ids) => api(`/channels/${id}/invite`, { method: 'POST', body: { user_ids } }),
   members: (id) => api(`/channels/${id}/members`),
   messages: (id, before) =>
     api(`/channels/${id}/messages${before ? `?before=${before}&limit=50` : '?limit=50'}`),

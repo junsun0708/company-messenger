@@ -130,10 +130,14 @@ export function ChatProvider({ children }) {
     }, 2000)
   }
 
-  async function createChannel(name, description) {
-    const ch = await channelAPI.create(name, description)
+  async function createChannel(name, description, is_private = false) {
+    const ch = await channelAPI.create(name, description, is_private)
     setChannels(prev => [...prev, ch])
     return ch
+  }
+
+  async function inviteToChannel(channelId, userIds) {
+    return channelAPI.invite(channelId, userIds)
   }
 
   async function joinChannel(id) {
@@ -170,7 +174,7 @@ export function ChatProvider({ children }) {
       channels, dmConversations, users, activeChat, messages, members,
       typingUsers, connected,
       setActiveChat, sendMessage, sendTyping, createChannel, joinChannel,
-      loadMoreMessages, startDm, setChannels,
+      inviteToChannel, loadMoreMessages, startDm, setChannels,
     }}>
       {children}
     </ChatContext.Provider>
