@@ -1,9 +1,26 @@
 services:
   messenger:
     build: .
+    container_name: company-messenger
+    restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "8100:8000"
     volumes:
+      - messenger-data:/app/backend/data
       - ./uploads:/app/uploads
     environment:
-      - SECRET_KEY=change-me-in-production
+      - SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/channels')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  messenger-data:
