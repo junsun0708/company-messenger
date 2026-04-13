@@ -10,3 +10,9 @@ build/
 *.db
 uploads/*
 !uploads/.gitkeep
+.vscode/
+.idea/
+*.swp
+*.log
+coverage/
+.env.local

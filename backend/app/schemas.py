@@ -1,18 +1,18 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 from datetime import datetime
 
 
 # Auth
 class RegisterRequest(BaseModel):
-    username: str
-    password: str
-    display_name: Optional[str] = None
+    username: str = Field(..., min_length=3, max_length=50)
+    password: str = Field(..., min_length=8)
+    display_name: Optional[str] = Field(None, max_length=100)
 
 
 class LoginRequest(BaseModel):
-    username: str
-    password: str
+    username: str = Field(..., min_length=3, max_length=50)
+    password: str = Field(..., min_length=8)
 
 
 class AuthResponse(BaseModel):

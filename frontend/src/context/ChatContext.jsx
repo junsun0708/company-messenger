@@ -68,11 +68,11 @@ export function ChatProvider({ children }) {
         dmAPI.conversations().then(setDmConversations).catch(console.error)
         break
       case 'typing': {
-        const typingKey = data.user.id
-        if (data.user.id === user?.id) break
+        const typingKey = data.user_id || data.user?.id
+        if (typingKey === user?.id) break
         setTypingUsers(prev => {
           if (prev.find(u => u.id === typingKey)) return prev
-          return [...prev, data.user]
+          return [...prev, data.user || { id: typingKey }]
         })
         // Clear typing after 3s
         if (typingClearTimers.current[typingKey]) {
@@ -103,10 +103,10 @@ export function ChatProvider({ children }) {
     setMembers([])
 
     if (activeChat.type === 'channel') {
-      channelAPI.messages(activeChat.id).then(msgs => setMessages(msgs.reverse ? msgs.reverse() : msgs)).catch(console.error)
+      channelAPI.messages(activeChat.id).then(msgs => setMessages(Array.isArray(msgs) ? msgs.reverse() : [])).catch(console.error)
       channelAPI.members(activeChat.id).then(setMembers).catch(console.error)
     } else {
-      dmAPI.messages(activeChat.id).then(msgs => setMessages(msgs.reverse ? msgs.reverse() : msgs)).catch(console.error)
+      dmAPI.messages(activeChat.id).then(msgs => setMessages(Array.isArray(msgs) ? msgs.reverse() : [])).catch(console.error)
     }
   }, [activeChat?.type, activeChat?.id])
 

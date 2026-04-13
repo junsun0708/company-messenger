@@ -30,7 +30,7 @@
 docker compose up --build
 ```
 
-브라우저에서 `http://localhost:8000` 접속
+브라우저에서 `http://localhost:8100` 접속
 
 ### 로컬 개발
 
@@ -53,6 +53,37 @@ npm run dev
 ```
 
 브라우저에서 `http://localhost:5173` 접속 (API 프록시 → 8000)
+
+## WebSocket 연결
+
+WebSocket 엔드포인트: `ws://localhost:8100/ws/{token}`
+
+1. 로그인 API(`POST /api/auth/login`)로 JWT 토큰을 발급받습니다.
+2. 토큰을 URL 경로에 포함하여 WebSocket에 연결합니다.
+3. 연결 후 JSON 메시지를 주고받습니다.
+
+**메시지 타입:**
+
+| type | 설명 | 필수 필드 |
+|------|------|----------|
+| `channel_message` | 채널 메시지 전송 | `content`, `channel_id` |
+| `dm` | 1:1 DM 전송 | `content`, `receiver_id` |
+| `typing` | 입력 중 표시 | `channel_id` 또는 `receiver_id` |
+
+**수신 이벤트:**
+
+| type | 설명 |
+|------|------|
+| `channel_message` | 채널 메시지 수신 |
+| `dm` | DM 수신 |
+| `typing` | 상대방 입력 중 |
+| `online_status` | 사용자 접속 상태 변경 |
+
+## 보안 주의사항
+
+- **SECRET_KEY 변경 필수**: `docker-compose.yml`의 `SECRET_KEY` 환경변수를 반드시 안전한 값으로 변경하세요. 기본값(`change-me-in-production`)은 개발용이며 프로덕션에서 사용하면 안 됩니다.
+- `.env` 파일에 시크릿을 저장하고 절대 커밋하지 마세요.
+- 파일 업로드는 10MB 이하, 허용된 확장자(.jpg, .jpeg, .png, .gif, .pdf, .txt, .doc, .docx, .zip)만 가능합니다.
 
 ## 프로젝트 구조
 

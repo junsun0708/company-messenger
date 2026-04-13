@@ -1,7 +1,10 @@
 import json
+import logging
 from datetime import datetime, timezone
 from fastapi import WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
+
+logger = logging.getLogger(__name__)
 
 from .database import SessionLocal
 from .models import User, Message, DirectMessage, channel_members
@@ -105,7 +108,8 @@ async def websocket_endpoint(websocket: WebSocket, token: str):
 
     except WebSocketDisconnect:
         await manager.disconnect(user_id)
-    except Exception:
+    except Exception as e:
+        logger.error(f"WebSocket error for user {user_id}: {e}")
         await manager.disconnect(user_id)
 
 
